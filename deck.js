@@ -124,13 +124,13 @@ const slides = [...document.querySelectorAll(".slide")];
 const track = document.getElementById("track");
 const viewport = document.getElementById("viewport");
 let index = 0;
+let heroReady = null;
 
 function pad(n) {
   return String(n).padStart(2, "0");
 }
 
 function go(next) {
-  const previous = index;
   index = Math.max(0, Math.min(slides.length - 1, next));
   track.style.transform = `translate3d(-${index * 100}%, 0, 0)`;
   slides.forEach((slide, i) => slide.classList.toggle("is-active", i === index));
@@ -140,7 +140,7 @@ function go(next) {
   document.getElementById("bar").style.width = `${((index + 1) / slides.length) * 100}%`;
   history.replaceState(null, "", `#${index + 1}`);
   closeMenu();
-  if (index === 0 && previous !== 0 && document.body.dataset.theme === "brand") playHero();
+  playCurrent();
 }
 
 function buildToc(list, buttons) {
@@ -208,25 +208,57 @@ function fillCycle(item) {
   root.append(title, body, list);
 }
 
-function fillMarket(item) {
-  const root = document.getElementById("market-detail");
-  root.replaceChildren();
-  const kicker = document.createElement("p");
-  kicker.className = "idx";
-  kicker.textContent = item.posture;
-  const title = document.createElement("h3");
-  title.textContent = item.name;
-  const body = document.createElement("p");
-  body.textContent = item.rule;
-  root.append(kicker, title, body);
-}
-
 const cycleRow = document.getElementById("cycles");
-const marketRow = document.getElementById("markets");
 choices(cycleRow, CYCLES, fillCycle);
-choices(marketRow, MARKETS, fillMarket);
 fillCycle(CYCLES[0]);
-fillMarket(MARKETS[0]);
+
+const marketRow = document.getElementById("markets");
+MARKETS.forEach((item, i) => {
+  const row = document.createElement("button");
+  row.type = "button";
+  row.className = "ledger-row" + (i === 0 ? " on" : "");
+  const name = document.createElement("span");
+  name.className = "ledger-name";
+  name.textContent = item.name;
+  const posture = document.createElement("span");
+  posture.className = "ledger-posture";
+  posture.textContent = item.posture;
+  const rule = document.createElement("span");
+  rule.className = "ledger-rule";
+  rule.textContent = item.rule;
+  row.append(name, posture, rule);
+  row.addEventListener("click", () => {
+    marketRow.querySelectorAll(".ledger-row").forEach((el) => el.classList.remove("on"));
+    row.classList.add("on");
+  });
+  marketRow.append(row);
+});
+
+const showcase = document.getElementById("showcase");
+showcase?.querySelectorAll(".showcase-nav button").forEach((button) => {
+  button.addEventListener("click", () => {
+    showcase.querySelectorAll(".showcase-nav button").forEach((el) => {
+      el.classList.remove("on");
+      el.setAttribute("aria-selected", "false");
+    });
+    button.classList.add("on");
+    button.setAttribute("aria-selected", "true");
+    showcase.querySelectorAll(".showcase-pane").forEach((pane) => {
+      pane.classList.toggle("on", pane.id === `show-${button.dataset.show}`);
+    });
+  });
+});
+
+document.getElementById("rooms")?.querySelectorAll(".room").forEach((room) => {
+  room.addEventListener("click", () => {
+    room.parentElement.querySelectorAll(".room").forEach((el) => {
+      el.classList.remove("on");
+      el.setAttribute("aria-pressed", "false");
+    });
+    room.classList.add("on");
+    room.setAttribute("aria-pressed", "true");
+  });
+});
 
 const phaseRow = document.getElementById("phases");
 PHASES.forEach((phase, i) => {
@@ -287,6 +319,12 @@ function paintLock() {
   document.getElementById("lock-social").textContent = copy.social;
   document.getElementById("lock-reserve").textContent = copy.reserve;
   document.getElementById("lock-risk").textContent = copy.risk;
+  const mixLock = document.getElementById("mix-lock");
+  const mixReserve = document.getElementById("mix-reserve");
+  if (mixLock && mixReserve) {
+    mixLock.style.flexGrow = String(value);
+    mixReserve.style.flexGrow = String(Math.max(100 - value, 1));
+  }
 }
 lock.addEventListener("input", paintLock);
 paintLock();
@@ -513,8 +551,85 @@ form.addEventListener("submit", async (event) => {
   questionBox.focus();
 });
 
+const MOTIFS = [
+  null,
+  { view: "360 0 140 140", at: "tr", size: "lg" },
+  { view: "520 40 210 200", at: "tr", size: "lg" },
+  { view: "530 280 190 190", at: "br", size: "lg" },
+  { view: "300 300 190 170", at: "tr", size: "lg" },
+  { view: "420 520 280 200", at: "br", size: "lg" },
+  { view: "0 500 230 220", at: "tr", size: "md" },
+  { view: "330 70 140 140", at: "br", size: "md" },
+  { view: "600 0 130 130", at: "tr", size: "md" },
+  { view: "600 120 130 130", at: "bl", size: "lg" },
+];
+
 const heroSlot = document.getElementById("brand-hero");
-let heroReady = null;
+
+function rewritePaintIds(svg, prefix) {
+  svg.querySelectorAll("[id]").forEach((el) => {
+    el.id = prefix + el.id;
+  });
+  svg.querySelectorAll("*").forEach((el) => {
+    [...el.attributes].forEach((attr) => {
+      if (attr.value.includes("url(#")) {
+        el.setAttribute(attr.name, attr.value.replace(/url\(#([^)]+)\)/g, (_, id) => `url(#${prefix}${id})`));
+      }
+    });
+  });
+}
+
+function armTraces(root, paths, step, fillAt) {
+  paths.forEach((path, i) => {
+    const len = Math.ceil(path.getTotalLength()) || 1;
+    path.style.setProperty("--len", `${len}px`);
+    path.style.setProperty("--d", `${(i * step).toFixed(2)}s`);
+    path.style.setProperty("--f", `${(fillAt + i * 0.08).toFixed(2)}s`);
+  });
+}
+
+function armFades(root, stepStart) {
+  [...root.querySelectorAll(".anim-fade:not(.anim-trace)")].forEach((path, i) => {
+    path.style.setProperty("--f", `${(stepStart + i * 0.12).toFixed(2)}s`);
+  });
+}
+
+function play(root) {
+  if (!root) return;
+  root.classList.remove("is-drawing");
+  void root.offsetWidth;
+  root.classList.add("is-drawing");
+}
+
+function mountMotifs(markup) {
+  slides.forEach((slide, i) => {
+    const spec = MOTIFS[i];
+    if (!spec) return;
+    const host = document.createElement("div");
+    host.className = "slide-motif";
+    host.dataset.at = spec.at;
+    host.dataset.size = spec.size;
+    host.setAttribute("aria-hidden", "true");
+    const holder = document.createElement("div");
+    holder.innerHTML = markup.trim();
+    const svg = holder.querySelector("svg");
+    if (!svg) return;
+    rewritePaintIds(svg, `p${i}-`);
+    svg.setAttribute("viewBox", spec.view);
+    svg.setAttribute("preserveAspectRatio", "xMidYMid slice");
+    svg.removeAttribute("style");
+    host.append(document.importNode(svg, true));
+    slide.append(host);
+    const [x, y, w, h] = spec.view.split(/[\s,]+/).map(Number);
+    const box = { x, y, w, h };
+    const visible = [...host.querySelectorAll(".anim-trace")].filter((path) => {
+      const b = path.getBBox();
+      return b.x < box.x + box.w && b.x + b.width > box.x && b.y < box.y + box.h && b.y + b.height > box.y;
+    });
+    armTraces(host, visible, 0.14, 0.45);
+    armFades(host, 0.4);
+  });
+}
 
 function prepareHero() {
   if (heroReady) return heroReady;
@@ -522,27 +637,23 @@ function prepareHero() {
     .then((response) => response.text())
     .then((markup) => {
       heroSlot.innerHTML = markup;
-      const traces = [...heroSlot.querySelectorAll(".anim-trace")];
-      traces.forEach((path, i) => {
-        const len = path.getTotalLength();
-        path.style.setProperty("--len", `${Math.ceil(len)}px`);
-        path.style.setProperty("--d", `${(i * 0.12).toFixed(2)}s`);
-        path.style.setProperty("--f", `${(1.2 + i * 0.08).toFixed(2)}s`);
-      });
-      [...heroSlot.querySelectorAll(".anim-fade:not(.anim-trace)")].forEach((path, i) => {
-        path.style.setProperty("--f", `${(1.05 + i * 0.15).toFixed(2)}s`);
-      });
+      armTraces(heroSlot, [...heroSlot.querySelectorAll(".anim-trace")], 0.12, 1.2);
+      armFades(heroSlot, 1.05);
+      mountMotifs(markup);
     })
     .catch(() => {});
   return heroReady;
 }
 
-function playHero() {
+function playCurrent() {
+  const current = index;
   prepareHero().then(() => {
-    if (document.body.dataset.theme !== "brand") return;
-    heroSlot.classList.remove("is-drawing");
-    void heroSlot.offsetWidth;
-    heroSlot.classList.add("is-drawing");
+    if (current !== index) return;
+    if (index === 0) {
+      if (document.body.dataset.theme === "brand") play(heroSlot);
+      return;
+    }
+    play(slides[index].querySelector(".slide-motif"));
   });
 }
 
@@ -555,7 +666,7 @@ function applyTheme(theme) {
   });
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.content = next === "brand" ? "#f6f8f8" : "#121614";
-  if (next === "brand" && index === 0) playHero();
+  if (next === "brand") playCurrent();
 }
 
 document.querySelectorAll("[data-theme-set]").forEach((btn) => {
