@@ -1,0 +1,9 @@
+{
+  "name": "kiddom-demand",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node local-server.mjs",
+    "test": "node test-retrieve.mjs"
+  }
+}
