@@ -197,31 +197,22 @@ h2 {
   scrollbar-width: thin;
   scrollbar-color: #c9c1b4 transparent;
   position: relative;
-  isolation: isolate;
+  z-index: 1;
 }
 .slide { position: relative; }
+.ask-grid, .cover-grid { position: relative; z-index: 1; }
 .slide-motif {
   position: absolute;
+  z-index: 0;
   pointer-events: none;
-  opacity: 0.8;
-  mix-blend-mode: multiply;
 }
-body:not([data-theme="brand"]) .slide.ask .slide-motif {
-  mix-blend-mode: screen;
-  opacity: 0.45;
-}
-.slide-motif[data-size="sm"] { width: 132px; height: 132px; }
-.slide-motif[data-size="md"] { width: 168px; height: 168px; }
-.slide-motif[data-size="lg"] { width: 200px; height: 200px; }
-.sheet:has(.slide-motif[data-at="tr"]),
-.sheet:has(.slide-motif[data-at="br"]) { padding-right: 248px; }
-.sheet > :not(.slide-motif) { position: relative; z-index: 1; }
-.slide-motif { z-index: 0; }
-.slide-motif[data-at="tr"] { top: 28px; right: 22px; }
-.slide-motif[data-at="tl"] { top: 28px; left: 22px; }
-.slide-motif[data-at="br"] { right: 22px; bottom: 28px; }
-.slide-motif[data-at="bl"] { left: 22px; bottom: 28px; }
-.slide.ask .slide-motif { opacity: 0.55; }
+.slide-motif[data-size="sm"] { width: 220px; height: 220px; }
+.slide-motif[data-size="md"] { width: 280px; height: 280px; }
+.slide-motif[data-size="lg"] { width: 360px; height: 360px; }
+.slide-motif[data-at="tr"] { top: 0; right: 0; }
+.slide-motif[data-at="tl"] { top: 0; left: 0; }
+.slide-motif[data-at="br"] { right: 0; bottom: 0; }
+.slide-motif[data-at="bl"] { left: 0; bottom: 0; }
 .slide-motif svg { width: 100%; height: 100%; overflow: hidden; display: block; }
 .slide-motif .anim-trace {
   stroke-dasharray: var(--len);
@@ -503,10 +494,9 @@ input[type="range"] { width: 100%; accent-color: #3dbea2; margin: 8px 0 4px; }
   .toc button, .menu button.jump { grid-template-columns: 36px minmax(0, 1fr); }
   .toc .blurb { white-space: normal; overflow: visible; text-overflow: unset; }
   .sheet { height: auto; min-height: 0; padding: 22px 16px 18px; }
-  .sheet:has(.slide-motif) { padding-right: 16px; }
   .slide-motif[data-size="sm"],
   .slide-motif[data-size="md"],
-  .slide-motif[data-size="lg"] { width: 120px; height: 120px; opacity: 0.3; }
+  .slide-motif[data-size="lg"] { width: 180px; height: 180px; }
   .slide { overflow: auto; }
   .ask-grid, .cover-grid { height: auto; }
 }
